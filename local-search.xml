@@ -4,6 +4,31 @@
   
   
   <entry>
+    <title>使用 Caddy 来访问 osu!lazer 的在线服务</title>
+    <link href="/tutorial/2026-12-21-access-lazer-online-services-with-caddy/"/>
+    <url>/tutorial/2026-12-21-access-lazer-online-services-with-caddy/</url>
+    
+    <content type="html"><![CDATA[<h2 id="lazer-在大陆无法访问">lazer 在大陆无法访问</h2><p>从 2026 年年中开始，lazer 的在线服务出现无法访问的情况，查看 lazer 关于在线服务的<a href="https://github.com/peppy/osu/blob/master/osu.Game/Online/ProductionEndpointConfiguration.cs">源码</a>可知在线服务域名为 <code>spectator.osu.ppy.sh</code>，如果你检测一下连通性，会发现</p><p><img src="/images/osucaddy/osu-spectator-itdog-result.png" alt="全红啦！"></p><h2 id="Cloudflare-来救急">Cloudflare 来救急</h2><p>已知 osu! 的大多服务都通过 Cloudflare 代理，何不试试 Cloudflare 的服务？<br>说干就干，解析在线服务的域名，注意到对应 IP 地址为 <code>143.110.145.128</code>，</p><h3 id="配置-Cloudflare">配置 Cloudflare</h3><p>在 Cloudflare 添加一条 A 记录，名称为 <code>osutunnel</code>，地址为 <code>143.110.145.128</code>，得到域名为 <code>osutunnel.theinspired.top</code>。</p><p>接下来转到 <code>SSL/TLS</code> &gt; <code>概述</code> &gt; <code>配置</code>，将 <code>加密模式</code> 调整为 <code>完整</code>，不需要 <code>完整（严格）</code>，会报错。</p><p><img src="/images/osucaddy/cloudflare-config-ssl.png" alt="正常配置示例"></p><h3 id="配置-Caddy">配置 Caddy</h3><p>接下来去 Caddy 的 <a href="https://github.com/caddyserver/caddy/releases/latest">Release 页</a> 下载你对应系统的 Caddy 可执行文件</p><p>在同文件夹新建 <code>Caddyfile</code>，内容如下</p><figure class="highlight plaintext"><figcaption><span>title:Caddyfile</span></figcaption><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">spectator.osu.ppy.sh &#123;<br>tls internal<br>bind 127.0.0.1<br>reverse_proxy https://osutunnel.theinspired.top &#123;<br>header_up Host osutunnel.theinspired.top<br>&#125;<br>&#125;<br></code></pre></td></tr></table></figure>]]></content>
+    
+    
+    <categories>
+      
+      <category>tutorial</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>game</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>无主之地2 的联机历程</title>
     <link href="/tutorial/2026-04-26-borderless-2-multiplayer/"/>
     <url>/tutorial/2026-04-26-borderless-2-multiplayer/</url>

@@ -8,7 +8,7 @@
     <link href="/tutorial/2026-12-21-access-lazer-online-services-with-caddy/"/>
     <url>/tutorial/2026-12-21-access-lazer-online-services-with-caddy/</url>
     
-    <content type="html"><![CDATA[<h2 id="lazer-在大陆无法访问">lazer 在大陆无法访问</h2><p>从 2026 年年中开始，lazer 的在线服务出现无法访问的情况，查看 lazer 关于在线服务的<a href="https://github.com/peppy/osu/blob/master/osu.Game/Online/ProductionEndpointConfiguration.cs">源码</a>可知在线服务域名为 <code>spectator.osu.ppy.sh</code>，如果你检测一下连通性，会发现</p><p><img src="/images/osucaddy/osu-spectator-itdog-result.png" alt="全红啦！"></p><h2 id="Cloudflare-来救急">Cloudflare 来救急</h2><p>已知 osu! 的大多服务都通过 Cloudflare 代理，何不试试 Cloudflare 的服务？<br>说干就干，解析在线服务的域名，注意到对应 IP 地址为 <code>143.110.145.128</code>，</p><h3 id="配置-Cloudflare">配置 Cloudflare</h3><p>在 Cloudflare 添加一条 A 记录，名称为 <code>osutunnel</code>，地址为 <code>143.110.145.128</code>，得到域名为 <code>osutunnel.theinspired.top</code>。</p><p>接下来转到 <code>SSL/TLS</code> &gt; <code>概述</code> &gt; <code>配置</code>，将 <code>加密模式</code> 调整为 <code>完整</code>，不需要 <code>完整（严格）</code>，会报错。</p><p><img src="/images/osucaddy/cloudflare-config-ssl.png" alt="正常配置示例"></p><h3 id="配置-Caddy">配置 Caddy</h3><p>接下来去 Caddy 的 <a href="https://github.com/caddyserver/caddy/releases/latest">Release 页</a> 下载你对应系统的 Caddy 可执行文件</p><p>在同文件夹新建 <code>Caddyfile</code>，内容如下</p><figure class="highlight plaintext"><figcaption><span>title:Caddyfile</span></figcaption><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">spectator.osu.ppy.sh &#123;<br>tls internal<br>bind 127.0.0.1<br>reverse_proxy https://osutunnel.theinspired.top &#123;<br>header_up Host osutunnel.theinspired.top<br>&#125;<br>&#125;<br></code></pre></td></tr></table></figure>]]></content>
+    <content type="html"><![CDATA[<p>从 2026 年年中开始，lazer 的在线服务出现无法访问的情况，查看 lazer 关于在线服务的<a href="https://github.com/peppy/osu/blob/master/osu.Game/Online/ProductionEndpointConfiguration.cs">源码</a>可知在线服务域名为 <code>spectator.osu.ppy.sh</code>，如果你检测一下连通性，会发现</p><p><img src="/images/osucaddy/osu-spectator-itdog-result.png" alt="全红啦！"></p><div class="note note-primary">            <p>如果想自己搭建，你需要有一个域名用来走小黄云</p>           </div><h2 id="Cloudflare-来救急">Cloudflare 来救急</h2><p>已知 osu! 的大多服务都通过 Cloudflare 代理，何不试试 Cloudflare 的服务？</p><h3 id="配置-Cloudflare">配置 Cloudflare</h3><p>说干就干。解析在线服务的域名，注意到对应 IP 地址为 <code>143.110.145.128</code>，<br>在 Cloudflare 添加一条 A 记录，名称为 <code>osutunnel</code>，地址为 <code>143.110.145.128</code>，得到域名为 <code>osutunnel.theinspired.top</code>。</p><p>接下来转到 <code>SSL/TLS</code> &gt; <code>概述</code> &gt; <code>配置</code>，将 <code>加密模式</code> 调整为 <code>完整</code>，不需要 <code>完整（严格）</code>，会报错。</p><p><img src="/images/osucaddy/cloudflare-config-ssl.png" alt="正常配置示例"></p><h3 id="配置-Caddy">配置 Caddy</h3><p>接下来去 Caddy 的 <a href="https://github.com/caddyserver/caddy/releases/latest">Release 页</a> 下载你对应系统的 Caddy 可执行文件</p><p>在同文件夹新建 <code>Caddyfile</code>，内容如下</p><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs caddyfile">spectator.osu.ppy.sh &#123;<br>tls internal<br>bind 127.0.0.1<br>    # 你可以把 `osutunnel.theinspired.top` 替换为任何已经配置好的域名<br>reverse_proxy https://osutunnel.theinspired.top &#123;<br>header_up Host osutunnel.theinspired.top<br>&#125;<br>&#125;<br><br></code></pre></td></tr></table></figure><p>之后，启动 Caddy（需要有管理员权限）</p><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs batch">caddy trust<br>caddy start<br></code></pre></td></tr></table></figure><p>系统会提示你信任一个证书，信任即可。</p><p>然后，在 <code>hosts</code> 内添加如下内容</p><figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs ini">127.0.0.1 spectator.osu.ppy.sh<br></code></pre></td></tr></table></figure><p>最后，启动 osu!，现在好友列表应该能正常出现了。</p><h2 id="卸载">卸载</h2><p>删除对应 <code>hosts</code> 规则，运行</p><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs batch">caddy stop<br></code></pre></td></tr></table></figure><p>这样就可以恢复正常了。</p>]]></content>
     
     
     <categories>
@@ -98,25 +98,6 @@
   
   
   <entry>
-    <title>bakabot</title>
-    <link href="/post/2026-04-15-bakabot/"/>
-    <url>/post/2026-04-15-bakabot/</url>
-    
-    <content type="html"><![CDATA[<p><img src="/images/bakabot.png" alt="bakabot 头像"></p><p><a href="https://www.pixiv.net/artworks/136331327">头像原图链接</a></p><h2 id="描述">描述</h2><p>集成了一些 <a href="https://osu.ppy.sh/">osu!</a> 功能及其他娱乐小插件</p><p>bakabot 的 QQ 号为 <code>3641856874</code></p><p>bakabot 的名字源于 <code>東方 Project</code> 中角色 <code>琪露诺</code> 的外号 <code>バカ</code>(译为 <code>笨蛋</code>；罗马音：<code>baka</code>)</p><h2 id="已对接的外部机器人们">已对接的外部机器人们</h2><table><thead><tr><th>名称</th><th>项目主页</th><th>文档</th></tr></thead><tbody><tr><td>雨沐</td><td><a href="https://github.com/yumu-bot/yumu-bot">项目地址</a></td><td><a href="https://docs.365246692.xyz/">使用文档</a></td></tr><tr><td>消防栓</td><td><a href="https://github.com/b11p/OsuQqBotForNewbieGroup">项目地址</a></td><td><a href="https://xfs.b11p.com/">使用文档</a></td></tr></tbody></table><div class="note note-primary">            <p>加好友时请及时 <strong>通过任意渠道通知 bot 主同意好友请求</strong></p> <ul> <li>邮箱: <a href="mailto:theinsp2@outlook.com">theinsp2@outlook.com</a></li> <li>QQ: <code>1919818483</code></li> </ul> <p>拉群时请务必 <strong>征得对应群群主/管理组的同意</strong> 并通知 bot 主同意加群请求<br> （如果群里人都没意见当我没说）</p>           </div><h2 id="功能列表">功能列表</h2><table><thead><tr><th style="text-align:left">功能</th><th style="text-align:left">调用指令示例</th><th style="text-align:left">提供功能的插件</th></tr></thead><tbody><tr><td style="text-align:left">群老婆</td><td style="text-align:left">今日老婆</td><td style="text-align:left"><a href="https://github.com/glamorgan9826/nonebot-plugin-today-waifu">nonebot-plugin-today-waifu</a></td></tr><tr><td style="text-align:left">喜报</td><td style="text-align:left">/喜报 xxx</td><td style="text-align:left"><a href="https://github.com/sp2dev/nonebot-plugin-xibao">nonebot-plugin-xibao</a></td></tr><tr><td style="text-align:left">wordle</td><td style="text-align:left">/猜单词</td><td style="text-align:left"><a href="https://github.com/noneplugin/nonebot-plugin-wordle">nonebot-plugin-wordle</a></td></tr><tr><td style="text-align:left">wordle 成语版</td><td style="text-align:left">/猜成语</td><td style="text-align:left"><a href="https://github.com/noneplugin/nonebot-plugin-handle">nonebot-plugin-handle</a></td></tr><tr><td style="text-align:left">旅行伙伴加入</td><td style="text-align:left">/加入 [图片]</td><td style="text-align:left"><a href="https://github.com/YuuzukiRin/nonebot_plugin_partner_join">nonebot-plugin-partner-join</a></td></tr><tr><td style="text-align:left">今日小猪</td><td style="text-align:left">/今日小猪</td><td style="text-align:left"><a href="https://github.com/Bearlele/nonebot-plugin-rollpig">nonebot-plugin-rollpig</a></td></tr><tr><td style="text-align:left">osugreek</td><td style="text-align:left">/osugreek [回复图片]</td><td style="text-align:left"><a href="https://github.com/YakumoZn/nonebot-plugin-osugreek">nonebot-plugin-osugreek</a></td></tr></tbody></table><h2 id="群聊">群聊</h2><p><a href="https://qm.qq.com/q/PnglZRklg0">bakaHub</a><br>（群号：1017266582）</p>]]></content>
-    
-    
-    <categories>
-      
-      <category>post</category>
-      
-    </categories>
-    
-    
-  </entry>
-  
-  
-  
-  <entry>
     <title>osu! IRC 使用指南</title>
     <link href="/tutorial/2026-04-15-osuirc/"/>
     <url>/tutorial/2026-04-15-osuirc/</url>
@@ -136,6 +117,25 @@
       <tag>game</tag>
       
     </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
+    <title>bakabot</title>
+    <link href="/post/2026-04-15-bakabot/"/>
+    <url>/post/2026-04-15-bakabot/</url>
+    
+    <content type="html"><![CDATA[<p><img src="/images/bakabot.png" alt="bakabot 头像"></p><p><a href="https://www.pixiv.net/artworks/136331327">头像原图链接</a></p><h2 id="描述">描述</h2><p>集成了一些 <a href="https://osu.ppy.sh/">osu!</a> 功能及其他娱乐小插件</p><p>bakabot 的 QQ 号为 <code>3641856874</code></p><p>bakabot 的名字源于 <code>東方 Project</code> 中角色 <code>琪露诺</code> 的外号 <code>バカ</code>(译为 <code>笨蛋</code>；罗马音：<code>baka</code>)</p><h2 id="已对接的外部机器人们">已对接的外部机器人们</h2><table><thead><tr><th>名称</th><th>项目主页</th><th>文档</th></tr></thead><tbody><tr><td>雨沐</td><td><a href="https://github.com/yumu-bot/yumu-bot">项目地址</a></td><td><a href="https://docs.365246692.xyz/">使用文档</a></td></tr><tr><td>消防栓</td><td><a href="https://github.com/b11p/OsuQqBotForNewbieGroup">项目地址</a></td><td><a href="https://xfs.b11p.com/">使用文档</a></td></tr></tbody></table><div class="note note-primary">            <p>加好友时请及时 <strong>通过任意渠道通知 bot 主同意好友请求</strong></p> <ul> <li>邮箱: <a href="mailto:theinsp2@outlook.com">theinsp2@outlook.com</a></li> <li>QQ: <code>1919818483</code></li> </ul> <p>拉群时请务必 <strong>征得对应群群主/管理组的同意</strong> 并通知 bot 主同意加群请求<br> （如果群里人都没意见当我没说）</p>           </div><h2 id="功能列表">功能列表</h2><table><thead><tr><th style="text-align:left">功能</th><th style="text-align:left">调用指令示例</th><th style="text-align:left">提供功能的插件</th></tr></thead><tbody><tr><td style="text-align:left">群老婆</td><td style="text-align:left">今日老婆</td><td style="text-align:left"><a href="https://github.com/glamorgan9826/nonebot-plugin-today-waifu">nonebot-plugin-today-waifu</a></td></tr><tr><td style="text-align:left">喜报</td><td style="text-align:left">/喜报 xxx</td><td style="text-align:left"><a href="https://github.com/sp2dev/nonebot-plugin-xibao">nonebot-plugin-xibao</a></td></tr><tr><td style="text-align:left">wordle</td><td style="text-align:left">/猜单词</td><td style="text-align:left"><a href="https://github.com/noneplugin/nonebot-plugin-wordle">nonebot-plugin-wordle</a></td></tr><tr><td style="text-align:left">wordle 成语版</td><td style="text-align:left">/猜成语</td><td style="text-align:left"><a href="https://github.com/noneplugin/nonebot-plugin-handle">nonebot-plugin-handle</a></td></tr><tr><td style="text-align:left">旅行伙伴加入</td><td style="text-align:left">/加入 [图片]</td><td style="text-align:left"><a href="https://github.com/YuuzukiRin/nonebot_plugin_partner_join">nonebot-plugin-partner-join</a></td></tr><tr><td style="text-align:left">今日小猪</td><td style="text-align:left">/今日小猪</td><td style="text-align:left"><a href="https://github.com/Bearlele/nonebot-plugin-rollpig">nonebot-plugin-rollpig</a></td></tr><tr><td style="text-align:left">osugreek</td><td style="text-align:left">/osugreek [回复图片]</td><td style="text-align:left"><a href="https://github.com/YakumoZn/nonebot-plugin-osugreek">nonebot-plugin-osugreek</a></td></tr></tbody></table><h2 id="群聊">群聊</h2><p><a href="https://qm.qq.com/q/PnglZRklg0">bakaHub</a><br>（群号：1017266582）</p>]]></content>
+    
+    
+    <categories>
+      
+      <category>post</category>
+      
+    </categories>
+    
     
   </entry>
   
